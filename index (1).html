@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Reginaldo Representa - Pedidos</title>
+  <!-- Google Fonts + Font Awesome + jsPDF -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f0f4f8;
+      color: #1a2c3e;
+      transition: background-image 0.2s;
+    }
+    /* painel admin pode trocar o fundo do body */
+    .modern-header {
+      background: linear-gradient(135deg, #0b3b2f 0%, #1b5e4a 100%);
+      padding: 20px 20px;
+      text-align: center;
+      border-bottom-left-radius: 28px;
+      border-bottom-right-radius: 28px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .header-title h2 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: white;
+    }
+    .admin-badge {
+      background: #ffaa2f;
+      padding: 8px 18px;
+      border-radius: 40px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #1e3a2f;
+      transition: 0.2s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    .admin-badge i { margin-right: 6px; }
+    .admin-badge:hover { background: #ff9c0a; transform: scale(1.02); }
+    .app-container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 20px 16px;
+    }
+    .admin-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .product-card, .cart-card, .admin-card {
+      background: rgba(255,255,255,0.96);
+      border-radius: 28px;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.05);
+      padding: 18px;
+      margin-bottom: 18px;
+      transition: 0.2s;
+    }
+    .product-grid {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .product-img {
+      width: 85px;
+      height: 85px;
+      background: #eef2f7;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .product-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .product-img span { font-size: 2.8rem; }
+    .product-details { flex: 1; }
+    .btn-add, .btn-secondary, .btn-whats, .btn-pdf {
+      padding: 10px 18px;
+      border-radius: 40px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: 0.2s;
+    }
+    .btn-add { background: #ff7a2f; color: white; }
+    .btn-secondary { background: #2c6e5c; color: white; }
+    .btn-whats { background: #25D366; color: white; }
+    .btn-pdf { background: #d9534f; color: white; }
+    .action-buttons { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; justify-content: center; }
+    .venc-badge { font-size: 0.7rem; padding: 4px 10px; border-radius: 30px; display: inline-block; margin-top: 6px; }
+    .venc-curto { background: #ffe6e4; color:#c7362b; }
+    .venc-medio { background: #fff0e0; color:#e68a2e; }
+    .venc-longo { background: #e0f3e9; color:#2b7a4b; }
+    .quantity-input { margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .total-price { background: #eef2fa; padding: 12px; border-radius: 40px; font-weight: 800; font-size: 1.4rem; text-align: center; margin: 12px 0; }
+    .empty-cart { text-align: center; padding: 40px; background: white; border-radius: 32px; }
+    .toast-msg { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1a2c3e; color: white; padding: 10px 20px; border-radius: 40px; z-index: 999; animation: fadeOut 2s ease; }
+    @keyframes fadeOut { 0% { opacity: 0; transform: translateX(-50%) translateY(20px); } 15% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { font-weight: 600; display: block; margin-bottom: 4px; }
+    .form-group input, .form-group select { width: 100%; padding: 10px; border-radius: 20px; border: 1px solid #ccc; }
+    .bg-preview { margin-top: 10px; padding: 8px; background: #f0f0f0; border-radius: 16px; text-align: center; }
+    @media (max-width: 640px) { .product-grid { flex-direction: column; text-align: center; } }
+  </style>
+</head>
+<body id="mainBody">
+
+<header class="modern-header">
+  <div class="header-title">
+    <h2><i class="fas fa-paw"></i> Reginaldo Representa</h2>
+  </div>
+  <div class="admin-badge" id="adminToggleBtn">
+    <i class="fas fa-user-shield"></i> Área Admin
+  </div>
+</header>
+
+<div id="appRoot" class="app-container">
+  <!-- conteúdo dinâmico -->
+  <div style="text-align:center; margin-top:40px;">Carregando...</div>
+</div>
+
+<script>
+  // --------------------------------------------------------------
+  //  DADOS PADRÃO (PRODUTOS + CONFIG)
+  // --------------------------------------------------------------
+  let produtos = [
+    { id: 1, nome: "Vermífugo Total", preco: 55, oferta: 49, vencimento: "2026-07-20", iconeTipo: "emoji", iconeValor: "💊", imagemData: null },
+    { id: 2, nome: "Antipulgas Power", preco: 130, oferta: null, vencimento: "2026-12-10", iconeTipo: "emoji", iconeValor: "🦟", imagemData: null },
+    { id: 3, nome: "Shampoo Antisséptico", preco: 42, oferta: 37, vencimento: "2025-11-01", iconeTipo: "emoji", iconeValor: "🧴", imagemData: null },
+    { id: 4, nome: "Ração Premium", preco: 159, oferta: 139, vencimento: "2026-10-05", iconeTipo: "emoji", iconeValor: "🍖", imagemData: null }
+  ];
+
+  let configGlobal = {
+    whatsappNumber: "5511999999999",
+    backgroundImage: null   // url ou base64
+  };
+
+  let carrinho = [];
+
+  // Carregar dados do localStorage
+  function carregarDados() {
+    const storedProd = localStorage.getItem("reginaldo_produtos");
+    if(storedProd) produtos = JSON.parse(storedProd);
+    const storedConfig = localStorage.getItem("reginaldo_config");
+    if(storedConfig) configGlobal = JSON.parse(storedConfig);
+    const storedCart = localStorage.getItem("reginaldo_carrinho");
+    if(storedCart) carrinho = JSON.parse(storedCart);
+    aplicarBackground();
+  }
+
+  function salvarProdutos() { localStorage.setItem("reginaldo_produtos", JSON.stringify(produtos)); }
+  function salvarConfig() { localStorage.setItem("reginaldo_config", JSON.stringify(configGlobal)); aplicarBackground(); }
+  function salvarCarrinho() { localStorage.setItem("reginaldo_carrinho", JSON.stringify(carrinho)); }
+
+  function aplicarBackground() {
+    const body = document.getElementById("mainBody");
+    if(configGlobal.backgroundImage) {
+      body.style.backgroundImage = `url(${configGlobal.backgroundImage})`;
+      body.style.backgroundSize = "cover";
+      body.style.backgroundAttachment = "fixed";
+    } else {
+      body.style.backgroundImage = "linear-gradient(145deg, #f0f4f8 0%, #e9eef3 100%)";
+    }
+  }
+
+  // helpers
+  function statusVencimento(data) {
+    const hoje = new Date(); hoje.setHours(0,0,0,0);
+    const venc = new Date(data); venc.setHours(0,0,0,0);
+    const dias = (venc - hoje)/(1000*3600*24);
+    if(dias < 90) return "curto";
+    if(dias < 180) return "medio";
+    return "longo";
+  }
+
+  function mostrarToast(msg) {
+    const div = document.createElement("div");
+    div.className = "toast-msg";
+    div.innerHTML = `<i class="fas fa-check-circle"></i> ${msg}`;
+    document.body.appendChild(div);
+    setTimeout(() => div.remove(), 2000);
+  }
+
+  // ---------- GERENCIAR CARRINHO ----------
+  function adicionarAoCarrinho(id, qtd = 1) {
+    const prod = produtos.find(p => p.id === id);
+    if(!prod) return;
+    const existente = carrinho.find(i => i.id === id);
+    if(existente) existente.qtd += qtd;
+    else carrinho.push({ ...prod, qtd: qtd, imagemData: prod.imagemData, iconeTipo: prod.iconeTipo, iconeValor: prod.iconeValor });
+    salvarCarrinho();
+    mostrarToast(`${prod.nome} (${qtd}x) adicionado`);
+    if(!modoAdmin) renderizarLoja(); else renderizarAdmin();
+  }
+
+  function removerItemCarrinho(id, removerTodos = false) {
+    const idx = carrinho.findIndex(i => i.id === id);
+    if(idx === -1) return;
+    if(!removerTodos && carrinho[idx].qtd > 1) carrinho[idx].qtd--;
+    else carrinho.splice(idx,1);
+    salvarCarrinho();
+    mostrarToast("Carrinho atualizado");
+    if(!modoAdmin) renderizarCarrinhoUI(); else renderizarAdmin();
+  }
+
+  function definirQtdItem(id, novaQtd) {
+    if(novaQtd <= 0) carrinho = carrinho.filter(i => i.id !== id);
+    else {
+      const item = carrinho.find(i => i.id === id);
+      if(item) item.qtd = novaQtd;
+    }
+    salvarCarrinho();
+    if(!modoAdmin) renderizarCarrinhoUI(); else renderizarAdmin();
+  }
+
+  function totalCarrinho() {
+    return carrinho.reduce((acc, i) => {
+      const preco = i.oferta ? i.oferta : i.preco;
+      return acc + (preco * i.qtd);
+    }, 0);
+  }
+
+  // ---------- GERAR PDF COM COLUNAS (estilo tabela) ----------
+  async function gerarPDFPedido() {
+    if(carrinho.length === 0) { alert("Carrinho vazio!"); return; }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    doc.setFont("helvetica");
+    doc.setFontSize(16);
+    doc.text("REGINALDO REPRESENTA - PEDIDO", 20, 20);
+    doc.setFontSize(10);
+    doc.text(`Data: ${new Date().toLocaleString()}`, 20, 30);
+    const headers = [["Produto", "Qtd", "Unitário (R$)", "Subtotal (R$)"]];
+    const rows = carrinho.map(item => {
+      const precoUnit = item.oferta ? item.oferta : item.preco;
+      const subtotal = (precoUnit * item.qtd).toFixed(2);
+      return [item.nome, item.qtd.toString(), precoUnit.toFixed(2), subtotal];
+    });
+    rows.push(["", "", "TOTAL:", totalCarrinho().toFixed(2)]);
+    doc.autoTable({ head: headers, body: rows, startY: 40, theme: 'striped', styles: { fontSize: 10, cellPadding: 3 } });
+    doc.save(`pedido_reginaldo_${Date.now()}.pdf`);
+  }
+
+  // ---------- WHATSAPP (configurável) ----------
+  function enviarPedidoWhats() {
+    if(carrinho.length === 0) { alert("Carrinho vazio"); return; }
+    let msg = "*REGINALDO REPRESENTA - PEDIDO*%0A";
+    carrinho.forEach(item => {
+      const precoUnit = item.oferta ? item.oferta : item.preco;
+      msg += `📦 ${item.nome} - Qtd:${item.qtd} - R$ ${(precoUnit*item.qtd).toFixed(2)}%0A`;
+    });
+    msg += `💵 TOTAL: R$ ${totalCarrinho().toFixed(2)}%0A`;
+    const numero = configGlobal.whatsappNumber.replace(/\D/g, '');
+    window.open(`https://wa.me/${numero}?text=${msg}`, '_blank');
+  }
+
+  // ---------- MODAL QUANTIDADE ----------
+  function modalQuantidade(id) {
+    const prod = produtos.find(p => p.id === id);
+    const modalDiv = document.createElement("div");
+    modalDiv.id = "modalQtd";
+    modalDiv.style.cssText = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); display:flex; align-items:center; justify-content:center; z-index:9999;";
+    modalDiv.innerHTML = `
+      <div style="background:white; max-width:320px; width:90%; padding:24px; border-radius:32px; text-align:center;">
+        <div style="font-size:3rem;">${prod.iconeTipo === 'emoji' ? prod.iconeValor : '📦'}</div>
+        <h3>${prod.nome}</h3>
+        <div class="form-group"><label>Quantidade:</label><input type="number" id="qtdInput" min="1" max="99" value="1" style="width:100%; padding:10px; border-radius:20px;"></div>
+        <div style="display:flex; gap:12px; margin-top:16px;"><button id="confirmarQtd" style="flex:1; background:#ff7a2f; color:white; border:none; padding:10px; border-radius:40px;">Adicionar</button><button id="fecharModalQtd" style="flex:1;">Cancelar</button></div>
+      </div>
+    `;
+    document.body.appendChild(modalDiv);
+    document.getElementById("confirmarQtd").onclick = () => {
+      let qtd = parseInt(document.getElementById("qtdInput").value);
+      if(isNaN(qtd) || qtd<1) qtd=1;
+      adicionarAoCarrinho(id, qtd);
+      modalDiv.remove();
+    };
+    document.getElementById("fecharModalQtd").onclick = () => modalDiv.remove();
+  }
+
+  // ==================== RENDER LOJA ====================
+  let modoAdmin = false;
+  function renderizarLoja() {
+    modoAdmin = false;
+    const app = document.getElementById("appRoot");
+    app.className = "app-container";
+    let html = `<div style="display:flex; justify-content:space-between;"><h3><i class="fas fa-store"></i> Catálogo</h3><span>${carrinho.reduce((s,i)=>s+i.qtd,0)} itens</span></div>`;
+    produtos.forEach(p => {
+      const status = statusVencimento(p.vencimento);
+      const precoExib = p.oferta ? `<span class="original-price">R$ ${p.preco}</span> <span class="offer-price">R$ ${p.oferta}</span>` : `<span class="normal-price">R$ ${p.preco}</span>`;
+      const imagemHtml = p.imagemData ? `<img src="${p.imagemData}" style="width:100%; height:100%; object-fit:cover;">` : `<span style="font-size:2.8rem;">${p.iconeTipo === 'emoji' ? p.iconeValor : '🐾'}</span>`;
+      html += `
+        <div class="product-card">
+          <div class="product-grid">
+            <div class="product-img">${imagemHtml}</div>
+            <div class="product-details">
+              <div class="product-name"><strong>${p.nome}</strong></div>
+              <div>${precoExib}</div>
+              <div class="venc-badge venc-${status}"><i class="fas fa-calendar"></i> Venc: ${p.vencimento}</div>
+              <button class="btn-add" onclick="modalQuantidade(${p.id})"><i class="fas fa-cart-plus"></i> Adicionar</button>
+            </div>
+          </div>
+        </div>
+      `;
+    });
+    html += `<div class="action-buttons"><button class="btn-secondary" onclick="renderizarCarrinhoUI()"><i class="fas fa-shopping-bag"></i> Ver Pedido (${carrinho.reduce((s,i)=>s+i.qtd,0)})</button></div>`;
+    app.innerHTML = html;
+  }
+
+  function renderizarCarrinhoUI() {
+    if(carrinho.length === 0) {
+      document.getElementById("appRoot").innerHTML = `<div class="empty-cart"><i class="fas fa-cart-empty fa-3x"></i><p>Carrinho vazio</p><button class="btn-secondary" onclick="renderizarLoja()">Voltar à loja</button></div>`;
+      return;
+    }
+    let html = `<h3><i class="fas fa-shopping-cart"></i> Meu Pedido</h3>`;
+    carrinho.forEach(item => {
+      const precoUnit = item.oferta ? item.oferta : item.preco;
+      const sub = precoUnit * item.qtd;
+      html += `
+        <div class="cart-card">
+          <div><strong>${item.nome}</strong> - R$ ${precoUnit.toFixed(2)} x ${item.qtd} = <strong>R$ ${sub.toFixed(2)}</strong></div>
+          <div class="action-buttons" style="margin-top:8px;">
+            <button class="btn-secondary" onclick="adicionarAoCarrinho(${item.id},1)"><i class="fas fa-plus"></i></button>
+            <button class="btn-secondary" onclick="removerItemCarrinho(${item.id},false)"><i class="fas fa-minus"></i></button>
+            <button class="btn-secondary" onclick="definirQtdItem(${item.id},0)"><i class="fas fa-trash"></i></button>
+          </div>
+        </div>
+      `;
+    });
+    html += `<div class="total-price">Total: R$ ${totalCarrinho().toFixed(2)}</div>
+      <div class="action-buttons">
+        <button class="btn-whats" onclick="enviarPedidoWhats()"><i class="fab fa-whatsapp"></i> WhatsApp</button>
+        <button class="btn-pdf" onclick="gerarPDFPedido()"><i class="fas fa-file-pdf"></i> PDF (colunas)</button>
+        <button class="btn-secondary" onclick="renderizarLoja()">Continuar</button>
+      </div>`;
+    document.getElementById("appRoot").innerHTML = html;
+  }
+
+  // ==================== ADMIN COMPLETO ====================
+  function renderizarAdmin() {
+    modoAdmin = true;
+    const app = document.getElementById("appRoot");
+    app.className = "admin-container";
+    let html = `
+      <div class="admin-card">
+        <div class="flex-between" style="display:flex; justify-content:space-between;"><h2><i class="fas fa-cog"></i> Painel Admin - Reginaldo Representa</h2><button class="btn-secondary" onclick="fecharAdmin()">Ir para Loja</button></div>
+        <hr style="margin:15px 0;">
+        <!-- Configurações Gerais -->
+        <h3><i class="fas fa-palette"></i> Personalização</h3>
+        <div class="form-group"><label>Imagem de Fundo (URL ou arquivo):</label><input type="file" id="bgFileInput" accept="image/*"><div class="bg-preview" id="bgPreview"></div><button class="btn-secondary" id="limparFundoBtn">Remover Fundo</button></div>
+        <div class="form-group"><label>Número WhatsApp (com DDD, ex: 5511988887777):</label><input type="text" id="whatsAdmin" value="${configGlobal.whatsappNumber}" placeholder="5511999999999"></div>
+        <button class="btn-secondary" id="salvarConfigBtn"><i class="fas fa-save"></i> Salvar Configurações</button>
+        <hr style="margin:20px 0;">
+        <h3><i class="fas fa-boxes"></i> Gerenciar Produtos</h3>
+        <button class="btn-add" id="novoProdutoBtn"><i class="fas fa-plus"></i> Novo Produto</button>
+        <div style="overflow-x:auto; margin-top:15px;">
+          <table id="tabelaProdutosAdmin">
+            <thead><tr><th>ID</th><th>Imagem</th><th>Nome</th><th>Preço</th><th>Oferta</th><th>Vencimento</th><th>Ações</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    app.innerHTML = html;
+    carregarTabelaProdutosAdmin();
+    document.getElementById("salvarConfigBtn").onclick = () => {
+      const novoWhats = document.getElementById("whatsAdmin").value;
+      configGlobal.whatsappNumber = novoWhats;
+      salvarConfig();
+      mostrarToast("Configurações salvas");
+    };
+    // Upload de fundo
+    document.getElementById("bgFileInput").onchange = (e) => {
+      const file = e.target.files[0];
+      if(file) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          configGlobal.backgroundImage = ev.target.result;
+          salvarConfig();
+          document.getElementById("bgPreview").innerHTML = `<img src="${ev.target.result}" style="max-width:100%; max-height:100px;">`;
+          mostrarToast("Fundo alterado!");
+        };
+        reader.readAsDataURL(file);
+      }
+    };
+    document.getElementById("limparFundoBtn").onclick = () => {
+      configGlobal.backgroundImage = null;
+      salvarConfig();
+      document.getElementById("bgPreview").innerHTML = "Nenhuma imagem definida";
+      mostrarToast("Fundo removido");
+    };
+    if(configGlobal.backgroundImage) document.getElementById("bgPreview").innerHTML = `<img src="${configGlobal.backgroundImage}" style="max-width:100%; max-height:100px;">`;
+    document.getElementById("novoProdutoBtn").onclick = () => abrirModalProduto(null);
+  }
+
+  function carregarTabelaProdutosAdmin() {
+    const tbody = document.querySelector("#tabelaProdutosAdmin tbody");
+    if(!tbody) return;
+    tbody.innerHTML = "";
+    produtos.forEach(prod => {
+      const imagemPreview = prod.imagemData ? `<img src="${prod.imagemData}" width="40" height="40" style="border-radius:12px; object-fit:cover;">` : (prod.iconeTipo === 'emoji' ? `<span style="font-size:28px;">${prod.iconeValor}</span>` : "📦");
+      const row = tbody.insertRow();
+      row.insertCell(0).innerText = prod.id;
+      row.insertCell(1).innerHTML = imagemPreview;
+      row.insertCell(2).innerText = prod.nome;
+      row.insertCell(3).innerText = `R$ ${prod.preco}`;
+      row.insertCell(4).innerText = prod.oferta ? `R$ ${prod.oferta}` : "-";
+      row.insertCell(5).innerText = prod.vencimento;
+      const acoes = row.insertCell(6);
+      acoes.innerHTML = `<button class="btn-secondary" style="background:#2c6e5c;" onclick="abrirModalProduto(${prod.id})"><i class="fas fa-edit"></i></button>
+                         <button class="btn-secondary" style="background:#b91c1c; margin-left:5px;" onclick="excluirProduto(${prod.id})"><i class="fas fa-trash"></i></button>`;
+    });
+  }
+
+  function excluirProduto(id) {
+    if(confirm("Excluir produto?")) {
+      produtos = produtos.filter(p => p.id !== id);
+      salvarProdutos();
+      renderizarAdmin();
+    }
+  }
+
+  function abrirModalProduto(idEditar = null) {
+    const produto = idEditar ? produtos.find(p => p.id === idEditar) : null;
+    const modalDiv = document.createElement("div");
+    modalDiv.id = "modalProdutoAdmin";
+    modalDiv.style.cssText = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); display:flex; align-items:center; justify-content:center; z-index:10000;";
+    modalDiv.innerHTML = `
+      <div style="background:white; max-width:500px; width:90%; padding:28px; border-radius:32px;">
+        <h3>${produto ? "Editar Produto" : "Novo Produto"}</h3>
+        <div class="form-group"><label>Nome:</label><input id="prodNome" value="${produto ? produto.nome : ''}"></div>
+        <div class="form-group"><label>Preço (R$):</label><input id="prodPreco" type="number" value="${produto ? produto.preco : ''}"></div>
+        <div class="form-group"><label>Oferta (deixe vazio se não houver):</label><input id="prodOferta" type="number" value="${produto ? (produto.oferta || '') : ''}"></div>
+        <div class="form-group"><label>Vencimento (AAAA-MM-DD):</label><input id="prodVenc" value="${produto ? produto.vencimento : ''}"></div>
+        <div class="form-group"><label>Imagem do Produto (clique e selecione arquivo):</label><input type="file" id="prodImagem" accept="image/*"><div id="previewImg" style="margin-top:8px;">${produto && produto.imagemData ? `<img src="${produto.imagemData}" width="60">` : (produto ? `Emoji atual: ${produto.iconeValor}` : '')}</div></div>
+        <div class="form-group"><label>Ou use emoji padrão:</label><input id="prodEmoji" value="${produto ? (produto.iconeTipo==='emoji'? produto.iconeValor : '🐾') : '🐾'}"></div>
+        <div class="action-buttons"><button id="salvarProdutoBtn" class="btn-add">Salvar</button><button id="cancelarModalBtn" class="btn-secondary">Cancelar</button></div>
+      </div>
+    `;
+    document.body.appendChild(modalDiv);
+    document.getElementById("salvarProdutoBtn").onclick = () => {
+      const nome = document.getElementById("prodNome").value;
+      const preco = parseFloat(document.getElementById("prodPreco").value);
+      const ofertaVal = document.getElementById("prodOferta").value;
+      const oferta = ofertaVal ? parseFloat(ofertaVal) : null;
+      const vencimento = document.getElementById("prodVenc").value;
+      const emoji = document.getElementById("prodEmoji").value || "🐾";
+      let imagemData = produto ? produto.imagemData : null;
+      const fileInput = document.getElementById("prodImagem");
+      if(fileInput.files.length > 0) {
+        const reader = new FileReader();
+        reader.onload = (e) => { imagemData = e.target.result; salvar(); };
+        reader.readAsDataURL(fileInput.files[0]);
+      } else { salvar(); }
+      function salvar() {
+        if(!nome || isNaN(preco)) { alert("Preencha nome e preço"); return; }
+        if(produto) {
+          produto.nome = nome; produto.preco = preco; produto.oferta = oferta; produto.vencimento = vencimento;
+          produto.imagemData = imagemData; produto.iconeTipo = "emoji"; produto.iconeValor = emoji;
+        } else {
+          const newId = Date.now();
+          produtos.push({ id: newId, nome, preco, oferta, vencimento, iconeTipo: "emoji", iconeValor: emoji, imagemData });
+        }
+        salvarProdutos();
+        modalDiv.remove();
+        renderizarAdmin();
+        mostrarToast("Produto salvo!");
+      }
+    };
+    document.getElementById("cancelarModalBtn").onclick = () => modalDiv.remove();
+  }
+
+  function fecharAdmin() { renderizarLoja(); }
+  window.adicionarAoCarrinho = adicionarAoCarrinho;
+  window.removerItemCarrinho = removerItemCarrinho;
+  window.definirQtdItem = definirQtdItem;
+  window.modalQuantidade = modalQuantidade;
+  window.renderizarLoja = renderizarLoja;
+  window.renderizarCarrinhoUI = renderizarCarrinhoUI;
+  window.enviarPedidoWhats = enviarPedidoWhats;
+  window.gerarPDFPedido = gerarPDFPedido;
+  window.abrirModalProduto = abrirModalProduto;
+  window.excluirProduto = excluirProduto;
+  window.fecharAdmin = fecharAdmin;
+
+  // toggle admin
+  document.getElementById("adminToggleBtn").addEventListener("click", () => {
+    if(modoAdmin) renderizarLoja();
+    else renderizarAdmin();
+  });
+
+  carregarDados();
+  renderizarLoja();
+</script>
+</body>
+</html>
